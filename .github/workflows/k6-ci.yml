@@ -1,0 +1,41 @@
+name: K6 Performance Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-performance:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Clonar código
+        uses: actions/checkout@v4
+
+      - name: 🐳 Rodar teste com K6 via Docker
+        run: |
+          docker run --rm \
+            -v ${{ github.workspace }}:/src \
+            -w /src \
+            loadimpact/k6:latest \
+            run --out json=report/result.json tests/smoke/smoke_test.js \
+            -e MONGO_URI=${{ secrets.MONGO_URI }}
+
+
+      - name: 📦 Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: 📊 Gerar relatório HTML
+        run: |
+          npm install -g k6-html-reporter
+          k6-html-reporter -i report/result.json -o report/result.html
+
+      - name: 📤 Publicar relatório como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-report
+          path: report/
