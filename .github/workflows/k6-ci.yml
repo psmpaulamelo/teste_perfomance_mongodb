@@ -14,15 +14,17 @@ jobs:
       - name: 📥 Clonar código
         uses: actions/checkout@v4
 
+      - name: Criar pasta de relatório com permissões
+        run: mkdir -p report && chmod 777 report
+
       - name: 🐳 Rodar teste com K6 via Docker
         run: |
           docker run --rm \
             -v ${{ github.workspace }}:/src \
             -w /src \
-            loadimpact/k6:latest \
+            grafana/k6:latest \
             run --out json=report/result.json tests/smoke/smoke_test.js \
             -e MONGO_URI=${{ secrets.MONGO_URI }}
-
 
       - name: 📦 Instalar Node.js
         uses: actions/setup-node@v4
@@ -32,7 +34,11 @@ jobs:
       - name: 📊 Gerar relatório HTML
         run: |
           npm install -g k6-html-reporter
-          k6-html-reporter -i report/result.json -o report/result.html
+          if [ -f report/result.json ]; then
+            k6-html-reporter -i report/result.json -o report/result.html || echo "Falha ao gerar relatório"
+          else
+            echo "Arquivo result.json não encontrado, pulando geração de relatório."
+          fi
 
       - name: 📤 Publicar relatório como artefato
         uses: actions/upload-artifact@v4
