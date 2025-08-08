@@ -33,12 +33,8 @@ jobs:
 
       - name: 📊 Gerar relatório HTML
         run: |
-          npm install -g k6-html-reporter
-          if [ -f report/result.json ]; then
-            k6-html-reporter -i report/result.json -o report/result.html || echo "Falha ao gerar relatório"
-          else
-            echo "Arquivo result.json não encontrado, pulando geração de relatório."
-          fi
+          npm install k6-html-reporter
+          npx k6-html-reporter -i report/result.json -o report/result.html || echo "Falha ao gerar relatório"
 
       - name: 📤 Publicar relatório como artefato
         uses: actions/upload-artifact@v4
